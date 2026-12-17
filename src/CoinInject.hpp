@@ -72,7 +72,7 @@ namespace coininject {
 
         std::vector<Obj> objs;
         std::vector<float> oldCoins;
-        for (size_t i = 1; i < parts.size(); i++) {
+        for (size_t i = 0; i < parts.size(); i++) {
             if (parts[i].empty()) continue;
             objs.push_back(parse(parts[i]));
             if (objs.back().str("1") == "1329") oldCoins.push_back(objs.back().num("2"));

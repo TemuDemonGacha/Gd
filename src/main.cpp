@@ -25,6 +25,12 @@ class $modify(DoorMenuLayer, MenuLayer) {
         if (auto menu = this->getChildByID("bottom-menu")) {
             menu->addChild(btn);
             menu->updateLayout();
+        } else {
+            auto menu = CCMenu::create();
+            auto win = CCDirector::get()->getWinSize();
+            menu->setPosition({win.width - 55.f, 30.f});
+            menu->addChild(btn);
+            this->addChild(menu);
         }
         return true;
     }

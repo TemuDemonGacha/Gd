@@ -15,7 +15,25 @@ namespace {
         start += marker.size();
         auto end = data.find("</s>", start);
         if (end == std::string::npos) return "";
-        return data.substr(start, end - start);
+        std::string encoded = data.substr(start, end - start);
+        std::string value;
+        value.reserve(encoded.size());
+        for (size_t pos = 0; pos < encoded.size();) {
+            if (encoded.compare(pos, 5, "&amp;") == 0) {
+                value += '&'; pos += 5;
+            } else if (encoded.compare(pos, 4, "&lt;") == 0) {
+                value += '<'; pos += 4;
+            } else if (encoded.compare(pos, 4, "&gt;") == 0) {
+                value += '>'; pos += 4;
+            } else if (encoded.compare(pos, 6, "&quot;") == 0) {
+                value += '"'; pos += 6;
+            } else if (encoded.compare(pos, 6, "&apos;") == 0) {
+                value += '\''; pos += 6;
+            } else {
+                value += encoded[pos++];
+            }
+        }
+        return value;
     }
 
     int gmdInt(std::string const& data, std::string const& key) {
@@ -33,8 +51,9 @@ namespace {
         std::error_code ec;
         auto dir = Mod::get()->getResourcesDir() / section;
         if (!std::filesystem::exists(dir, ec)) return out;
-        for (auto const& e : std::filesystem::directory_iterator(dir, ec)) {
-            if (e.path().extension() == ".gmd") out.push_back(e.path());
+        std::filesystem::directory_iterator end;
+        for (std::filesystem::directory_iterator it(dir, ec); !ec && it != end; it.increment(ec)) {
+            if (!ec && it->path().extension() == ".gmd") out.push_back(it->path());
         }
         std::sort(out.begin(), out.end());
         return out;
@@ -80,6 +99,7 @@ bool DoorLayer::init() {
     auto backMenu = CCMenu::create();
     backMenu->setPosition({0, 0});
     auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+    if (!backSpr) backSpr = ButtonSprite::create("Back", 50, true, "goldFont.fnt", "GJ_button_01.png", 25.f, 0.6f);
     auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, menu_selector(DoorLayer::onBack));
     backBtn->setPosition({25, win.height - 25});
     backMenu->addChild(backBtn);
@@ -285,6 +305,10 @@ void DoorLayer::onPlay(CCObject* sender) {
     if (idx < 0 || idx >= (int)files.size()) return;
 
     std::ifstream in(files[idx], std::ios::binary);
+    if (!in.is_open()) {
+        FLAlertLayer::create("Error", "Could not open this level file.", "OK")->show();
+        return;
+    }
     std::stringstream ss;
     ss << in.rdbuf();
     auto data = ss.str();
