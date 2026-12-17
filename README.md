@@ -5,6 +5,8 @@ Geode mod by aalezz. Adds a door button to the main menu. Inside, a level menu w
 - **Full Version**: reads every `.gmd` in `resources/full/`
 - **More Coins**: reads every `.gmd` in `resources/coins/`
 
+- **Official +5**: Stereo Madness, Back on Track, Polargeist and Can't Let Go with 5 extra coins. The mod copies the official level from your own installed game and adds the coins when you open it. No level data is stored in this repo.
+
 ## Adding levels
 
 Export your edited levels from the editor as `.gmd` and drop them in those two folders, then rebuild. The file name is shown in the list.

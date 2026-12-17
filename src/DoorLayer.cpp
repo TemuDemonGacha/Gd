@@ -1,5 +1,6 @@
 #include "DoorLayer.hpp"
 #include "Achievements.hpp"
+#include "CoinInject.hpp"
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -77,9 +78,9 @@ bool DoorLayer::init() {
     // Section buttons
     auto secMenu = CCMenu::create();
     secMenu->setPosition({win.width / 2, win.height - 60});
-    char const* names[3] = {"Full Version", "More Coins", "Achievements"};
-    for (int i = 0; i < 3; i++) {
-        auto spr = ButtonSprite::create(names[i], 110, true, "goldFont.fnt", "GJ_button_01.png", 30.f, 0.6f);
+    char const* names[4] = {"Full Version", "More Coins", "Official +5", "Achievements"};
+    for (int i = 0; i < 4; i++) {
+        auto spr = ButtonSprite::create(names[i], 95, true, "goldFont.fnt", "GJ_button_01.png", 30.f, 0.6f);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(DoorLayer::onSection));
         btn->setTag(i);
         secMenu->addChild(btn);
@@ -166,6 +167,30 @@ void DoorLayer::refreshList() {
         return;
     }
 
+    if (m_section == "official") {
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        m_listRoot->addChild(menu);
+        float y = win.height - 105;
+        int idx = 0;
+        for (auto const& e : officialEntries()) {
+            auto lbl = CCLabelBMFont::create((std::string(e.name) + " (+5 coins)").c_str(), "bigFont.fnt");
+            lbl->limitLabelWidth(200.f, 0.6f, 0.2f);
+            lbl->setAnchorPoint({0, 0.5f});
+            lbl->setPosition({win.width / 2 - 140, y});
+            m_listRoot->addChild(lbl);
+            auto btn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Play", 50, true, "goldFont.fnt", "GJ_button_01.png", 25.f, 0.6f),
+                this, menu_selector(DoorLayer::onPlay));
+            btn->setTag(idx);
+            btn->setPosition({win.width / 2 + 120, y});
+            menu->addChild(btn);
+            y -= 32.f;
+            idx++;
+        }
+        return;
+    }
+
     auto files = listLevels(m_section);
     if (files.empty()) {
         auto lbl = CCLabelBMFont::create("", "bigFont.fnt");
@@ -205,7 +230,7 @@ void DoorLayer::refreshList() {
 
 void DoorLayer::onSection(CCObject* sender) {
     int tag = sender->getTag();
-    m_section = tag == 0 ? "full" : (tag == 1 ? "coins" : "ach");
+    m_section = tag == 0 ? "full" : (tag == 1 ? "coins" : (tag == 2 ? "official" : "ach"));
     this->refreshList();
 }
 
@@ -220,6 +245,31 @@ void DoorLayer::onEquip(CCObject* sender) {
 }
 
 void DoorLayer::onPlay(CCObject* sender) {
+    if (m_section == "official") {
+        int i = sender->getTag();
+        auto const& entries = officialEntries();
+        if (i < 0 || i >= (int)entries.size()) return;
+        auto src = LevelTools::getLevel(entries[i].levelID, false);
+        if (!src || src->m_levelString.empty()) {
+            FLAlertLayer::create("Error", "Could not read this official level.", "OK")->show();
+            return;
+        }
+        std::string raw = ZipUtils::decompressString(src->m_levelString, false, 0);
+        std::string withCoins = coininject::addCoins(raw, entries[i].cubeRanges);
+        if (withCoins == raw) {
+            FLAlertLayer::create("Notice", "Not enough safe spots found, playing the original.", "OK")->show();
+        }
+        auto level = GJGameLevel::create();
+        level->m_levelName = std::string(entries[i].name) + " +5 Coins";
+        level->m_levelString = ZipUtils::compressString(withCoins, false, 0);
+        level->m_levelType = GJLevelType::Local;
+        level->m_levelID = 0;
+        g_doorSection = "coins";
+        auto scene = PlayLayer::scene(level, false, false);
+        CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
+        return;
+    }
+
     auto files = listLevels(m_section);
     int idx = sender->getTag();
     if (idx < 0 || idx >= (int)files.size()) return;
