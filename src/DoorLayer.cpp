@@ -292,10 +292,10 @@ void DoorLayer::onPlay(CCObject* sender) {
         auto level = GJGameLevel::create();
         level->m_levelName = std::string(entries[i].name) + " +5 Coins";
         level->m_levelString = ZipUtils::compressString(withCoins, false, 0);
-        level->m_levelType = GJLevelType::Local;
+        level->m_levelType = GJLevelType::Default;
         level->m_levelID = 0;
         g_doorSection = "coins";
-        auto scene = PlayLayer::scene(level, false, false);
+        auto scene = PlayLayer::scene(level, false);
         CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
         return;
     }
@@ -325,7 +325,7 @@ void DoorLayer::onPlay(CCObject* sender) {
     auto level = GJGameLevel::create();
     level->m_levelName = name;
     level->m_levelString = levelString;
-    level->m_levelType = GJLevelType::Local;
+    level->m_levelType = GJLevelType::Default;
     level->m_levelID = 0;
 
     // Custom song (full song) if the file names one; otherwise the default track.
@@ -333,7 +333,7 @@ void DoorLayer::onPlay(CCObject* sender) {
     if (int track = gmdInt(data, "k8")) level->m_audioTrack = track;
 
     g_doorSection = m_section;
-    auto scene = PlayLayer::scene(level, false, false);
+    auto scene = PlayLayer::scene(level, false);
     CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
 }
 

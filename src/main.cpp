@@ -26,11 +26,11 @@ class $modify(DoorMenuLayer, MenuLayer) {
             menu->addChild(btn);
             menu->updateLayout();
         } else {
-            auto menu = CCMenu::create();
+            auto newMenu = CCMenu::create();
             auto win = CCDirector::get()->getWinSize();
-            menu->setPosition({win.width - 55.f, 30.f});
-            menu->addChild(btn);
-            this->addChild(menu);
+            newMenu->setPosition({win.width - 55.f, 30.f});
+            newMenu->addChild(btn);
+            this->addChild(newMenu);
         }
         return true;
     }
