@@ -49,7 +49,7 @@ namespace {
     std::vector<std::filesystem::path> listLevels(std::string const& section) {
         std::vector<std::filesystem::path> out;
         std::error_code ec;
-        auto dir = Mod::get()->getResourcesDir() / section;
+        std::filesystem::path dir((Mod::get()->getResourcesDir() / section).string());
         if (!std::filesystem::exists(dir, ec)) return out;
         std::filesystem::directory_iterator end;
         for (std::filesystem::directory_iterator it(dir, ec); !ec && it != end; it.increment(ec)) {
@@ -291,7 +291,7 @@ void DoorLayer::onPlay(CCObject* sender) {
         }
         auto level = GJGameLevel::create();
         level->m_levelName = std::string(entries[i].name) + " +5 Coins";
-        level->m_levelString = ZipUtils::compressString(withCoins, false, 0);
+        level->m_levelString = ZipUtils::compressString(withCoins, false, 0, 0);
         level->m_levelType = GJLevelType::Default;
         level->m_levelID = 0;
         g_doorSection = "coins";
