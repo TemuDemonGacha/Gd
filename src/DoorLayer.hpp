@@ -16,6 +16,7 @@ protected:
     void onBack(CCObject*);
     void onSection(CCObject*);
     void onPlay(CCObject*);
+    void onEquip(CCObject*);
     void refreshList();
 
 public:

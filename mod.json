@@ -13,6 +13,7 @@
 	"description": "Adds a door to the main menu that opens a level menu with two sections: Full Versions and More Coins. Levels are local copies, they never touch your account or the servers.",
 	"resources": {
 		"files": [
+			"resources/cubes/*.png",
 			"resources/full/*.gmd",
 			"resources/coins/*.gmd"
 		]

@@ -1,4 +1,5 @@
 #include "DoorLayer.hpp"
+#include "Achievements.hpp"
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -76,16 +77,17 @@ bool DoorLayer::init() {
     // Section buttons
     auto secMenu = CCMenu::create();
     secMenu->setPosition({win.width / 2, win.height - 60});
-    auto fullBtn = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("Full Version"), this, menu_selector(DoorLayer::onSection));
-    fullBtn->setTag(0);
-    auto coinBtn = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("More Coins"), this, menu_selector(DoorLayer::onSection));
-    coinBtn->setTag(1);
-    secMenu->addChild(fullBtn);
-    secMenu->addChild(coinBtn);
-    secMenu->alignItemsHorizontallyWithPadding(10.f);
+    char const* names[3] = {"Full Version", "More Coins", "Achievements"};
+    for (int i = 0; i < 3; i++) {
+        auto spr = ButtonSprite::create(names[i], 110, true, "goldFont.fnt", "GJ_button_01.png", 30.f, 0.6f);
+        auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(DoorLayer::onSection));
+        btn->setTag(i);
+        secMenu->addChild(btn);
+    }
+    secMenu->alignItemsHorizontallyWithPadding(8.f);
     this->addChild(secMenu);
+
+    achUnlock("knock");
 
     m_listRoot = CCNode::create();
     this->addChild(m_listRoot);
@@ -99,10 +101,74 @@ void DoorLayer::refreshList() {
     m_listRoot->removeAllChildren();
     auto win = CCDirector::get()->getWinSize();
 
+    if (m_section == "ach") {
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        m_listRoot->addChild(menu);
+
+        float y = win.height - 105;
+
+        // "No cube" row
+        {
+            auto lbl = CCLabelBMFont::create("Default cube", "bigFont.fnt");
+            lbl->limitLabelWidth(200.f, 0.5f, 0.2f);
+            lbl->setAnchorPoint({0, 0.5f});
+            lbl->setPosition({win.width / 2 - 100, y});
+            m_listRoot->addChild(lbl);
+            bool on = equippedCube().empty();
+            auto btn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create(on ? "Equipped" : "Equip", 70, true, "goldFont.fnt", "GJ_button_01.png", 25.f, 0.5f),
+                this, menu_selector(DoorLayer::onEquip));
+            btn->setTag(-1);
+            btn->setEnabled(!on);
+            btn->setPosition({win.width / 2 + 120, y});
+            menu->addChild(btn);
+            y -= 38.f;
+        }
+
+        int idx = 0;
+        for (auto const& a : ACHIEVEMENTS) {
+            bool unlocked = achUnlocked(a.id);
+
+            auto icon = CCSprite::create((Mod::get()->getResourcesDir() / "cubes" / (std::string(a.cube) + ".png")).string().c_str());
+            if (icon) {
+                icon->setScale(28.f / icon->getContentWidth());
+                icon->setPosition({win.width / 2 - 125, y});
+                if (!unlocked) icon->setColor({40, 40, 40});
+                m_listRoot->addChild(icon);
+            }
+
+            auto title = CCLabelBMFont::create(a.name, "goldFont.fnt");
+            title->setScale(0.55f);
+            title->setAnchorPoint({0, 0.5f});
+            title->setPosition({win.width / 2 - 100, y + 8});
+            m_listRoot->addChild(title);
+
+            auto desc = CCLabelBMFont::create(a.description, "chatFont.fnt");
+            desc->setScale(0.6f);
+            desc->setAnchorPoint({0, 0.5f});
+            desc->setPosition({win.width / 2 - 100, y - 8});
+            m_listRoot->addChild(desc);
+
+            bool on = unlocked && equippedCube() == a.cube;
+            auto btn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create(!unlocked ? "Locked" : (on ? "Equipped" : "Equip"), 70, true, "goldFont.fnt",
+                                     unlocked ? "GJ_button_01.png" : "GJ_button_04.png", 25.f, 0.5f),
+                this, menu_selector(DoorLayer::onEquip));
+            btn->setTag(idx);
+            btn->setEnabled(unlocked && !on);
+            btn->setPosition({win.width / 2 + 120, y});
+            menu->addChild(btn);
+
+            y -= 38.f;
+            idx++;
+        }
+        return;
+    }
+
     auto files = listLevels(m_section);
     if (files.empty()) {
-        auto lbl = CCLabelBMFont::create(
-            "No levels here yet.\nPut .gmd files in resources/" , "bigFont.fnt");
+        auto lbl = CCLabelBMFont::create("", "bigFont.fnt");
         lbl->setString(("No levels here yet.\nAdd .gmd files to resources/" + m_section).c_str());
         lbl->setScale(0.5f);
         lbl->setPosition({win.width / 2, win.height / 2 - 20});
@@ -138,7 +204,18 @@ void DoorLayer::refreshList() {
 }
 
 void DoorLayer::onSection(CCObject* sender) {
-    m_section = sender->getTag() == 0 ? "full" : "coins";
+    int tag = sender->getTag();
+    m_section = tag == 0 ? "full" : (tag == 1 ? "coins" : "ach");
+    this->refreshList();
+}
+
+void DoorLayer::onEquip(CCObject* sender) {
+    int idx = sender->getTag();
+    if (idx < 0) {
+        setEquippedCube("");
+    } else if (idx < (int)ACHIEVEMENTS.size() && achUnlocked(ACHIEVEMENTS[idx].id)) {
+        setEquippedCube(ACHIEVEMENTS[idx].cube);
+    }
     this->refreshList();
 }
 
@@ -167,6 +244,7 @@ void DoorLayer::onPlay(CCObject* sender) {
     level->m_levelType = GJLevelType::Local;
     level->m_levelID = 0;
 
+    g_doorSection = m_section;
     auto scene = PlayLayer::scene(level, false, false);
     CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
 }
