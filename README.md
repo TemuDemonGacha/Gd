@@ -21,6 +21,10 @@ A third tab, **Achievements**, lists three achievements. Each one unlocks a cust
 
 The cubes only show inside levels opened from the door. Progress is saved in the mod's own data, not in your GD save.
 
+## Credits
+
+The four full versions in `resources/full/` (Back On Track, Base After Base, Polargeist, Stereo Madness) are community levels taken from the GD servers. They are not mine; the original authors keep the credit for them. If an author wants their level removed, open an issue and it will be taken out.
+
 ## Safety
 
 Levels are opened as **local levels (ID 0)**. They are never uploaded, never give stars or rewards on the servers, and don't touch your account or your real save.

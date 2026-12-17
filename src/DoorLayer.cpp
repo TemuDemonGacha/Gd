@@ -18,6 +18,16 @@ namespace {
         return data.substr(start, end - start);
     }
 
+    int gmdInt(std::string const& data, std::string const& key) {
+        auto marker = "<k>" + key + "</k><i>";
+        auto start = data.find(marker);
+        if (start == std::string::npos) return 0;
+        start += marker.size();
+        auto end = data.find("</i>", start);
+        if (end == std::string::npos) return 0;
+        return std::atoi(data.substr(start, end - start).c_str());
+    }
+
     std::vector<std::filesystem::path> listLevels(std::string const& section) {
         std::vector<std::filesystem::path> out;
         std::error_code ec;
@@ -293,6 +303,10 @@ void DoorLayer::onPlay(CCObject* sender) {
     level->m_levelString = levelString;
     level->m_levelType = GJLevelType::Local;
     level->m_levelID = 0;
+
+    // Custom song (full song) if the file names one; otherwise the default track.
+    if (int song = gmdInt(data, "k45")) level->m_songID = song;
+    if (int track = gmdInt(data, "k8")) level->m_audioTrack = track;
 
     g_doorSection = m_section;
     auto scene = PlayLayer::scene(level, false, false);
