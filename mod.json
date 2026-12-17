@@ -1,0 +1,20 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2074",
+		"android": "2.2091",
+		"mac": "2.2074",
+		"ios": "2.2074"
+	},
+	"id": "aalezz.fullversion-door",
+	"name": "Full Versions Door",
+	"version": "v1.0.0",
+	"developer": "aalezz",
+	"description": "Adds a door to the main menu that opens a level menu with two sections: Full Versions and More Coins. Levels are local copies, they never touch your account or the servers.",
+	"resources": {
+		"files": [
+			"resources/full/*.gmd",
+			"resources/coins/*.gmd"
+		]
+	}
+}
